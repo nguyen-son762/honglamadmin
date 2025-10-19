@@ -1,0 +1,50 @@
+import { z } from 'zod'
+import get from 'lodash.get'
+import { MESSAGES } from '@/constants/app.constant'
+
+export const staticSchema = z.object({
+  title: z.string().min(1, {
+    message: MESSAGES.REQUIRE,
+  }),
+  thumbnail: z.any().refine((file) => {
+    return !!get(file, 'id')
+  }, MESSAGES.REQUIRE),
+  description: z.string().min(1, {
+    message: MESSAGES.REQUIRE,
+  }),
+  content: z.string().min(1, {
+    message: MESSAGES.REQUIRE,
+  }),
+  isPublic: z.boolean(),
+  orderNumber: z.string(),
+  slug: z.string().min(1, {
+    message: MESSAGES.REQUIRE,
+  }),
+  totalView: z.string().optional(),
+  publicTime: z.string(),
+  seo: z
+    .object({
+      title: z.string().optional(),
+      description: z.string().optional(),
+      keyword: z.any(),
+      thumbnail: z.any(),
+    })
+    .optional(),
+})
+
+export const STATIC_DEFAULT_VALUE: z.infer<typeof staticSchema> = {
+  title: '',
+  description: '',
+  isPublic: true,
+  orderNumber: '1',
+  slug: '',
+  totalView: '1',
+  publicTime: new Date().toISOString(),
+  seo: {
+    title: '',
+    description: '',
+    keyword: '',
+    thumbnail: null,
+  },
+  content: '',
+}

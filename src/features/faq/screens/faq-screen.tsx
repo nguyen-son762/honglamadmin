@@ -1,0 +1,259 @@
+import { Link, useNavigate } from '@tanstack/react-router'
+import { ColumnDef } from '@tanstack/react-table'
+import { LocaleDef } from '@/types/app.type'
+import { Plus } from 'lucide-react'
+import English from '@/assets/images/english.png'
+import Vietnam from '@/assets/images/vietnam.png'
+import { formatDateVi } from '@/utils/date'
+import { DatetimePattern } from '@/constants/date.constants'
+import usePaginationLocal from '@/hooks/use-pagination-local'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Main } from '@/components/layout/main'
+import CellActionLocale from '@/components/shared/cell-action-locale'
+import { DataTable } from '@/components/shared/data-table'
+import { DataTableColumnHeader } from '@/components/shared/data-table-column-header'
+import { useFaq, useRemoveFaq } from '@/features/faq/hooks/use-faq'
+import { FaqDef } from '@/features/faq/types/faq.type'
+
+const FaqScreen = () => {
+  const { pagination, updatePagination } = usePaginationLocal()
+  const {
+    mutateAsync: mutateRemoveFaq,
+    isSuccess,
+    isPending: isPendingRemoveFaq,
+  } = useRemoveFaq()
+  const { data, isPending } = useFaq({
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+  })
+  const navigate = useNavigate()
+  const handleRemove = async (faq: FaqDef, locale?: LocaleDef) => {
+    await mutateRemoveFaq({ documentId: faq.documentId, locale })
+  }
+  const columns: ColumnDef<FaqDef>[] = [
+    {
+      id: 'select',
+      header: ({ table }) => (
+        <Checkbox
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && 'indeterminate')
+          }
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label='Select all'
+          className='translate-y-[2px]'
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label='Select row'
+          className='translate-y-[2px]'
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
+    {
+      accessorKey: 'title',
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title='Tiêu đề' />
+      ),
+      cell: ({ row }) => {
+        return (
+          <Link
+            to='/faq/update/$id'
+            params={{
+              id: row.original.documentId,
+            }}
+            className='flex space-x-2 text-blue-600'
+          >
+            {row.original.title}
+          </Link>
+        )
+      },
+      enableSorting: false,
+      enableHiding: false,
+    },
+    {
+      accessorKey: 'thumbnail',
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title='Thumbnail' />
+      ),
+      cell: ({ row }) => {
+        return (
+          <div className='flex space-x-2 text-blue-600'>
+            <img
+              src={row.original.thumbnail?.url}
+              className='h-[60px] w-[100px] object-cover'
+              alt=''
+            />
+          </div>
+        )
+      },
+      enableSorting: false,
+      enableHiding: false,
+    },
+    {
+      accessorKey: 'createdAt',
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title='Ngày đăng' />
+      ),
+      cell: ({ row }) => {
+        return (
+          <div>
+            {formatDateVi(
+              row.original.createdAt,
+              DatetimePattern.DEFAULT_PATTERN
+            )}
+          </div>
+        )
+      },
+      enableSorting: false,
+      enableHiding: false,
+    },
+    {
+      accessorKey: 'status',
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title='Trạng thái' />
+      ),
+      cell: ({ row }) => {
+        return <div className='flex space-x-2'>{row.original.title}</div>
+      },
+      enableSorting: false,
+      enableHiding: false,
+    },
+    {
+      accessorKey: 'locale',
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title='Ngôn ngữ' />
+      ),
+      cell: ({ row }) => {
+        return (
+          <div className='flex items-center gap-4'>
+            <img
+              src={Vietnam}
+              className='h-6 w-8 cursor-pointer object-cover'
+              onClick={() => {
+                navigate({
+                  to: '/faq/update/$id',
+                  params: {
+                    id: row.original.documentId,
+                  },
+                })
+              }}
+              alt='flag'
+            />
+            {row.original.localizations.length > 0 ? (
+              <img
+                src={English}
+                className='h-6 w-8 cursor-pointer object-cover'
+                onClick={() => {
+                  navigate({
+                    to: '/faq/update/$id',
+                    params: {
+                      id: row.original.documentId,
+                    },
+                    search: {
+                      locale: 'en',
+                    },
+                  })
+                }}
+                alt='flag'
+              />
+            ) : (
+              <Button
+                variant='outline'
+                className='h-6 w-8'
+                onClick={() => {
+                  navigate({
+                    to: '/faq/create',
+                    search: {
+                      locale: 'en',
+                      id: row.original.documentId,
+                    },
+                  })
+                }}
+              >
+                <Plus />
+              </Button>
+            )}
+          </div>
+        )
+      },
+      enableSorting: false,
+      enableHiding: false,
+    },
+    {
+      accessorKey: 'action',
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title='' />
+      ),
+      cell: ({ row }) => {
+        return (
+          <CellActionLocale
+            onEditEn={() => {
+              navigate({
+                to: '/faq/update/$id',
+                params: {
+                  id: row.original.documentId,
+                },
+                search: {
+                  locale: 'en',
+                },
+              })
+            }}
+            isSuccess={isSuccess}
+            onEditVi={() => {
+              navigate({
+                to: '/faq/update/$id',
+                params: {
+                  id: row.original.documentId,
+                },
+              })
+            }}
+            loading={isPendingRemoveFaq}
+            onRemoveEn={
+              row.original.localizations[0]
+                ? () => handleRemove(row.original, 'en')
+                : undefined
+            }
+            onRemoveAll={() => {
+              handleRemove(row.original)
+            }}
+          />
+        )
+      },
+      enableSorting: false,
+      enableHiding: false,
+    },
+  ]
+
+  return (
+    <Main>
+      <div className='mb-2 flex items-center justify-between'>
+        <h3>Câu hỏi thường gặp</h3>
+        <Link to='/faq/create'>
+          <Button>
+            <Plus />
+            Thêm FAQ
+          </Button>
+        </Link>
+      </div>
+      <div>
+        <DataTable
+          pagination={pagination}
+          updatePagination={updatePagination}
+          loading={isPending}
+          data={data?.data || []}
+          columns={columns}
+          totalPage={data?.meta.pagination.pageCount}
+        />
+      </div>
+    </Main>
+  )
+}
+
+export default FaqScreen
